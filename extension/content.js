@@ -23,6 +23,14 @@ const DL_PATHS =
 const dlSvg = (size) =>
   `<svg viewBox="0 0 23 23" width="${size}" height="${size}" fill="none" aria-hidden="true">${DL_PATHS}</svg>`;
 
+// Builds the icon as a node: the markup is a static constant, but parsing it instead of
+// assigning innerHTML keeps AMO's linter (UNSAFE_VAR_ASSIGNMENT) quiet.
+function dlSvgNode(size) {
+  const markup = dlSvg(size).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+  const svg = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
+  return document.importNode(svg, true);
+}
+
 function findShortcode(container) {
   // Prefer canonical page signals over scanning DOM links. On a permalink/reel the clicked
   // container can be a broad <main> holding unrelated links, and a reel's /reels/audio/<id>/
@@ -77,7 +85,7 @@ function inject(container) {
   btn.className = 'igfm-btn';
   btn.title = 'Download post media';
   btn.setAttribute('aria-label', 'Download post media');
-  btn.innerHTML = dlSvg(24);
+  btn.replaceChildren(dlSvgNode(24));
 
   const bar = findActionBar(container);
   const rail = bar ? null : findReelRail(container);
@@ -289,7 +297,7 @@ function injectStoryButton(active) {
   btn.type = 'button';
   btn.title = 'Download story (Shift-click: all items in this story)';
   btn.setAttribute('aria-label', 'Download story');
-  btn.innerHTML = dlSvg(24);
+  btn.replaceChildren(dlSvgNode(24));
   if (placement) {
     const slot = document.createElement('div');
     slot.className = (typeof placement.likeItem.className === 'string' ? placement.likeItem.className : '') +
@@ -702,7 +710,9 @@ function injectProfileButton() {
   btn.className = 'igfm-profile-btn';
   btn.type = 'button';
   btn.title = 'Capture this profile into Downloads/instagram-captures/<handle>/ (shift-click: every carousel slide)';
-  btn.innerHTML = `${dlSvg(16)}<span>Capture profile</span>`;
+  const label = document.createElement('span');
+  label.textContent = 'Capture profile';
+  btn.replaceChildren(dlSvgNode(16), label);
   document.body.appendChild(btn);
 }
 
